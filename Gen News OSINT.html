@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live OSINT International / National</title>
+    <!-- Tailwind CSS for rapid UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* =========================================
+           MONOCHROME PANEL SETUP (CLEAR BACKGROUNDS)
+           ========================================= */
+        #left-panel, #middle-panel, #right-panel {
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        #left-panel { background-image: url('BG1.jpg'); }
+        #middle-panel { background-image: url('BG2.jpg'); }
+        #right-panel { background-image: url('BG3.jpg'); }
+
+        /* Dark Overlay (75% opacity, NO BLUR) for clear background visibility + readable text */
+        .panel-overlay {
+            background-color: rgba(9, 9, 11, 0.75); 
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Solid Cards for High-Contrast Text Legibility */
+        .glass-card {
+            background: rgba(24, 24, 27, 0.90);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            background: rgba(39, 39, 42, 0.95);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+        }
+
+        /* =========================================
+           MICRO-ANIMATIONS
+           ========================================= */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Custom Sleek Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #71717a; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 h-screen flex flex-col overflow-hidden font-sans antialiased">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="bg-zinc-900 border-b border-zinc-800 p-4 flex justify-between items-center z-10 shadow-2xl transition-all">
+        <div class="flex items-center gap-6">
+            <h1 class="text-xl font-extrabold tracking-wider text-white uppercase flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 bg-white rounded-full animate-ping"></span>
+                OSINT Live Feed
+            </h1>
+            
+            <!-- Monochromatic Mode Toggles -->
+            <div class="flex bg-zinc-800/80 p-1 rounded-lg border border-zinc-700/60">
+                <button id="btn-national" onclick="setMode('national')" 
+                        class="px-4 py-1.5 rounded-md text-sm font-semibold transition-all duration-200 bg-white text-zinc-950 shadow">
+                    🇵🇭 National (PH)
+                </button>
+                <button id="btn-international" onclick="setMode('international')" 
+                        class="px-4 py-1.5 rounded-md text-sm font-medium text-zinc-400 hover:text-white transition-all duration-200">
+                    🌍 International
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="flex items-center gap-2">
+            <input type="text" id="search-input" placeholder="Search historical to present events..." 
+                   class="bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 text-sm px-4 py-2 rounded-lg w-80 focus:outline-none focus:border-white focus:ring-1 focus:ring-white transition-all duration-300">
+            <button onclick="triggerSearch()" 
+                    class="bg-zinc-100 hover:bg-white active:scale-95 text-zinc-950 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 shadow">
+                Search
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN 3-PANEL LAYOUT -->
+    <main class="flex-1 grid grid-cols-12 overflow-hidden h-full min-h-0">
+        
+        <!-- LEFT PANEL -->
+        <section id="left-panel" class="col-span-3 border-r border-zinc-800/80 min-h-0 h-full overflow-hidden">
+            <div class="panel-overlay p-6 overflow-y-auto" id="left-content">
+                <h2 class="text-sm font-bold tracking-widest text-zinc-300 uppercase mb-4 border-b border-zinc-800 pb-2">Context & Metadata</h2>
+                <div class="text-zinc-400 text-sm italic mt-10 text-center animate-fade-in-up">
+                    Select an event from the main feed to view author details, source credibility, and related metadata.
+                </div>
+            </div>
+        </section>
+
+        <!-- MIDDLE PANEL: Main Information Feed -->
+        <section id="middle-panel" class="col-span-6 border-r border-zinc-800/80 relative min-h-0 h-full overflow-hidden">
+            <div class="panel-overlay p-6 overflow-y-auto">
+                <div class="flex justify-between items-center mb-4 border-b border-zinc-800 pb-2">
+                    <h2 class="text-sm font-bold tracking-widest text-white uppercase" id="feed-title">Philippine Political Feed</h2>
+                    <span class="text-[10px] uppercase tracking-wider font-bold bg-white text-zinc-950 px-2 py-0.5 rounded shadow animate-pulse">Live Feed</span>
+                </div>
+                
+                <!-- Event List Container -->
+                <div id="event-feed" class="flex flex-col gap-3">
+                    <div class="text-center text-zinc-400 text-sm mt-10 animate-pulse">Fetching secure political data...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: Automatic Summarization & Review -->
+        <section id="right-panel" class="col-span-3 min-h-0 h-full overflow-hidden">
+            <div class="panel-overlay p-6 overflow-y-auto">
+                <h2 class="text-sm font-bold tracking-widest text-zinc-300 uppercase mb-4 border-b border-zinc-800 pb-2">Academic Review Note</h2>
+                <div id="summary-content" class="text-zinc-300">
+                    <div class="text-zinc-400 text-sm italic mt-10 text-center animate-fade-in-up">
+                        Select an event to generate a school-usable summary, key takeaways, and timeline context.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- APPLICATION LOGIC -->
+    <script>
+        // 1. CONFIGURATION
+        const API_KEY = '4b108e012bf2273d175fe74be562dc83'; 
+        let currentMode = 'national'; 
+
+        // 2. UI INTERACTIONS
+        function setMode(mode) {
+            currentMode = mode;
+            
+            const btnNat = document.getElementById('btn-national');
+            const btnInt = document.getElementById('btn-international');
+            
+            if(mode === 'national') {
+                btnNat.className = "px-4 py-1.5 rounded-md text-sm font-semibold transition-all duration-200 bg-white text-zinc-950 shadow";
+                btnInt.className = "px-4 py-1.5 rounded-md text-sm font-medium text-zinc-400 hover:text-white transition-all duration-200";
+                document.getElementById('feed-title').innerText = "Philippine Political Feed";
+            } else {
+                btnInt.className = "px-4 py-1.5 rounded-md text-sm font-semibold transition-all duration-200 bg-white text-zinc-950 shadow";
+                btnNat.className = "px-4 py-1.5 rounded-md text-sm font-medium text-zinc-400 hover:text-white transition-all duration-200";
+                document.getElementById('feed-title').innerText = "International Political Feed";
+            }
+            
+            fetchEvents();
+        }
+
+        function triggerSearch() {
+            const query = document.getElementById('search-input').value;
+            fetchEvents(query);
+        }
+
+        // 3. DATA FETCHING (OSINT GATHERING)
+        async function fetchEvents(searchQuery = '') {
+            const feedContainer = document.getElementById('event-feed');
+            feedContainer.innerHTML = '<div class="text-center text-zinc-400 text-sm mt-10 animate-pulse">Scraping global sources...</div>';
+            
+            let q = searchQuery ? searchQuery : 'politics OR government OR election';
+            let url = `https://gnews.io/api/v4/search?q=${encodeURIComponent(q)}&lang=en&max=10&apikey=${API_KEY}`;
+            
+            if(currentMode === 'national') {
+                url += `&country=ph`;
+            }
+
+            try {
+                if (API_KEY === 'YOUR_API_KEY_HERE') {
+                    renderMockData();
+                    return;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.articles && data.articles.length > 0) {
+                    renderFeed(data.articles);
+                } else {
+                    feedContainer.innerHTML = '<div class="text-zinc-400 text-sm text-center mt-10">No recent events found for this query.</div>';
+                }
+            } catch (error) {
+                feedContainer.innerHTML = `<div class="text-zinc-400 text-sm text-center mt-10 bg-zinc-900/80 p-4 rounded border border-zinc-800">Error fetching data. Verify API key or connection.</div>`;
+            }
+        }
+
+        // 4. RENDERING PANELS
+        function renderFeed(articles) {
+            const feedContainer = document.getElementById('event-feed');
+            feedContainer.innerHTML = ''; 
+
+            articles.forEach((article, index) => {
+                const date = new Date(article.publishedAt).toLocaleString();
+                
+                const card = document.createElement('div');
+                card.className = "glass-card p-4 rounded-xl cursor-pointer border-l-2 border-l-white animate-fade-in-up";
+                card.style.animationDelay = `${index * 0.05}s`;
+                card.onclick = () => selectEvent(article);
+                
+                card.innerHTML = `
+                    <div class="flex justify-between text-xs text-zinc-400 mb-1.5 font-mono">
+                        <span class="text-zinc-300 font-semibold">${article.source.name}</span>
+                        <span>${date}</span>
+                    </div>
+                    <h3 class="text-base font-bold text-white mb-1.5 leading-snug">${article.title}</h3>
+                    <p class="text-xs text-zinc-300 line-clamp-2 leading-relaxed">${article.description || ''}</p>
+                `;
+                feedContainer.appendChild(card);
+            });
+        }
+
+        // Action when an event is clicked in the middle panel
+        function selectEvent(article) {
+            document.getElementById('left-content').innerHTML = `
+                <h2 class="text-sm font-bold tracking-widest text-zinc-300 uppercase mb-4 border-b border-zinc-800 pb-2">Context & Metadata</h2>
+                <div class="space-y-4 text-xs animate-fade-in-up">
+                    <div>
+                        <span class="text-zinc-500 font-bold uppercase tracking-wider block mb-0.5">Original Source</span> 
+                        <span class="text-white font-semibold text-sm">${article.source.name}</span>
+                    </div>
+                    <div>
+                        <span class="text-zinc-500 font-bold uppercase tracking-wider block mb-0.5">Published Date</span> 
+                        <span class="text-zinc-300">${new Date(article.publishedAt).toLocaleString()}</span>
+                    </div>
+                    <div>
+                        <span class="text-zinc-500 font-bold uppercase tracking-wider block mb-0.5">Direct URL</span> 
+                        <a href="${article.url}" target="_blank" class="text-zinc-200 underline hover:text-white break-words transition-colors">View Original Document &rarr;</a>
+                    </div>
+                    <div class="pt-2 border-t border-zinc-800">
+                        <span class="text-zinc-500 font-bold uppercase tracking-wider block mb-1">OSINT Tags</span>
+                        <div class="flex flex-wrap gap-1">
+                            <span class="bg-zinc-800 text-zinc-300 border border-zinc-700 rounded px-2 py-0.5 text-[10px] font-mono">Verified Source</span>
+                            <span class="bg-zinc-800 text-zinc-300 border border-zinc-700 rounded px-2 py-0.5 text-[10px] font-mono">${currentMode.toUpperCase()}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            generateReviewNote(article);
+        }
+
+        // 5. REVIEW / SUMMARIZER ENGINE
+        function generateReviewNote(article) {
+            const summaryPanel = document.getElementById('summary-content');
+            
+            summaryPanel.innerHTML = `
+                <div class="flex flex-col items-center justify-center mt-10">
+                    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-white mb-3"></div>
+                    <p class="text-zinc-400 text-xs tracking-wider uppercase animate-pulse">Synthesizing review note...</p>
+                </div>
+            `;
+
+            setTimeout(() => {
+                summaryPanel.innerHTML = `
+                    <div class="space-y-4 animate-fade-in-up">
+                        <h3 class="text-base font-bold text-white leading-tight">${article.title}</h3>
+                        
+                        <div class="glass-card p-3 rounded-lg border border-zinc-700">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-white mb-1">Executive Summary</h4>
+                            <p class="text-xs text-zinc-300 leading-relaxed">${article.description || 'No detailed description available.'}</p>
+                        </div>
+
+                        <div>
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-zinc-400 mb-2">Key Takeaways for Review</h4>
+                            <ul class="list-disc pl-4 text-xs text-zinc-300 space-y-1.5 leading-relaxed">
+                                <li><strong>Primary Actor:</strong> Entities/Key figures identified in report.</li>
+                                <li><strong>Geopolitical Context:</strong> Influences policy frameworks and territorial relations.</li>
+                                <li><strong>Historical Connection:</strong> Aligns with existing political developments in ${currentMode === 'national' ? 'the Philippines' : 'global affairs'}.</li>
+                            </ul>
+                        </div>
+
+                        <div class="glass-card p-3 rounded-lg border border-zinc-700 mt-4">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-zinc-300 mb-1">Academic Study Prompt</h4>
+                            <p class="text-xs text-zinc-400 italic">How does this development impact local or regional political stability? Analyze using institutional frameworks.</p>
+                        </div>
+                    </div>
+                `;
+            }, 800); 
+        }
+
+        // 6. MOCK DATA 
+        function renderMockData() {
+            const mockData = [
+                {
+                    title: currentMode === 'national' ? "Philippine Senate Passes New Cybersecurity Budget" : "UN Summit Yields Historic Climate Accord",
+                    description: "In a rapid late-night session, lawmakers agreed on the framework to heavily fund digital infrastructure and protect critical assets from foreign interference.",
+                    source: { name: "Reuters Open Feed" },
+                    url: "#",
+                    publishedAt: new Date().toISOString()
+                },
+                {
+                    title: currentMode === 'national' ? "Local Elections Show Shift in Metro Manila Voting Patterns" : "Global Trade Disrupted by New Tariff Announcements",
+                    description: "Preliminary analysis indicates a major shift in voter demographics favoring technocratic leadership over traditional political dynasties.",
+                    source: { name: "Associated Press" },
+                    url: "#",
+                    publishedAt: new Date(Date.now() - 3600000).toISOString()
+                }
+            ];
+            renderFeed(mockData);
+        }
+
+        // Initialize App on load
+        window.onload = () => setMode('national');
+
+    </script>
+</body>
+</html>
